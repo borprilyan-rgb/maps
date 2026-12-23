@@ -115,11 +115,12 @@ function RouteLine({ leg, v }) {
   )
 }
 
-function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigin }) {
+function Markers({ t, view: v, floor, flat, start, selected, leg, onSelect, onOrigin }) {
   const compact = v.base * v.zoom < 14.3
   const tiny = v.base * v.zoom < 11
   const active = selected?.id
   const items = levels[floor].map((p) => {
+    const name = t(p.name)
     const current = p.id === start.id
     const focused = p.id === active
     const identity = leg?.points.at(-1).id
@@ -146,7 +147,9 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
             : 2.85
     const position = project(v, p.x, p.z, flat ? 0 : rooftop)
     const expanded = priority || current
-    const space = expanded ? Math.max(65, p.name.length * 4 + 29) : 18
+    // The compact origin reads "Start" in either view, so a long place name
+    // must not push the marker away from the doorway.
+    const space = current && (tiny || leg) ? 40 : expanded ? Math.max(65, name.length * 4 + 29) : 18
     const clamped = Math.max(space, Math.min(v.width - space, position[0]))
     const x = expanded && Math.abs(position[0] - clamped) < space ? clamped : position[0]
     const y = position[1]
@@ -159,7 +162,7 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
         p.icon === 'film')
     const small = !priority && !current && (compact || !p.unit || (isSolo && !major && v.zoom < 1.31))
     const hidden = (!priority && !current && p.icon === 'pin' && !flat) || (leg && !priority && !current)
-    return { p, current, focused, stop, priority, x, y, small, hidden }
+    return { p, name, current, focused, stop, priority, x, y, small, hidden }
   })
   // Keep the most important labels readable on tight screens and when rotating.
   const used = []
@@ -168,8 +171,8 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
       (a, b) =>
         Number(b.priority) * 4 + Number(b.current) * 2 - Number(a.priority) * 4 - Number(a.current) * 2,
     )
-    .map(({ p, x, y, current, focused, stop, priority, small, hidden }) => {
-      const width = small ? (tiny ? 22 : 30) : current && (tiny || leg) ? 68 : p.name.length * 7.4 + 46
+    .map(({ p, name, x, y, current, focused, stop, priority, small, hidden }) => {
+      const width = small ? (tiny ? 22 : 30) : current && (tiny || leg) ? 68 : name.length * 7.4 + 46
       const available = used.every(
         ([u, w, d]) =>
           Math.abs(u - x) > (d + width) / 2 + 3 ||
@@ -184,7 +187,7 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
         p.unit &&
         (p.bounds
           ? (v.angle === 0 ? p.bounds[2] - p.bounds[0] : p.bounds[3] - p.bounds[1]) * v.zoom * v.base >
-            p.name.length * 5.7 + 10
+            name.length * 5.7 + 10
           : v.zoom * v.base > 10)
       const cls = [
         caption ? 'caption' : '',
@@ -202,19 +205,19 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
           style={{ left: x, top: y }}
           data-place={p.id}
           disabled={!!leg}
-          title={p.name}
-          aria-label={current ? 'Start at ' + p.name : p.name}
+          title={name}
+          aria-label={current ? t('Start at') + ' ' + name : name}
           onClick={() => (current && !leg ? onOrigin() : onSelect(p))}
         >
           {current ? (
             <>
               <Navigation2 size={15} fill="white" />
-              <b>{tiny || leg ? 'Start' : p.name}</b>
+              <b>{tiny || leg ? t('Start') : name}</b>
             </>
           ) : (
             <>
               <PlaceIcon p={p} />
-              {(!small || caption) && <b>{p.name}</b>}
+              {(!small || caption) && <b>{name}</b>}
             </>
           )}
         </button>
@@ -224,6 +227,7 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
 
 export default function MallView({
   ref,
+  t,
   floor,
   flat,
   unsupported,
@@ -368,7 +372,7 @@ export default function MallView({
     <div
       className="map"
       role="region"
-      aria-label="Interactive mall map"
+      aria-label={t('Interactive mall map')}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={(e) => drag.current.delete(e.pointerId)}
@@ -392,14 +396,14 @@ export default function MallView({
         !loaded && (
           <div className="loading">
             <img src="/bag.svg" width="52" alt="" />
-            Opening {mallName}…
+            {t('Opening')} {mallName}…
           </div>
         )
       )}
       {(flat || loaded) && (
         <div key={floor} className={'pins' + (leg ? ' following' : '')}>
           {leg && <RouteLine leg={leg} v={v} />}
-          <Markers {...{ view: v, floor, flat, start, selected, leg, onSelect, onOrigin }} />
+          <Markers {...{ t, view: v, floor, flat, start, selected, leg, onSelect, onOrigin }} />
           {selected && selected.level === floor && !leg && selected.unit && (
             <span
               className="door"

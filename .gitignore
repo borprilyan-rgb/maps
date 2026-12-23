@@ -2,6 +2,7 @@ node_modules/
 dist/
 Little Plaza.html
 The Park Solo Baru.html
+The Park Mall Solo Baru.html
 .checks/
 .env*
 *.log

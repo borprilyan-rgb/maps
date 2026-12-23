@@ -35,7 +35,7 @@ try {
     headless: true,
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   })
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
   page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', (e) => {
@@ -55,6 +55,15 @@ try {
   await page.locator('.pins').waitFor({ timeout: 30000 })
   await page.getByRole('button', { name: 'GF · Ground Floor' }).waitFor()
   await snap('solo')
+  await click('Gunakan Bahasa Indonesia')
+  await page.getByRole('button', { name: 'GF · Lantai Dasar' }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'id')
+  assert.equal(new URL(page.url()).searchParams.get('lang'), 'id')
+  await snap('solo-id')
+  await click('Panduan peta')
+  await page.getByText(/Peta ilustrasi independen/).waitFor()
+  await click('Jelajahi mal')
+  await click('Switch to English')
   assert.ok(await page.locator('canvas').isVisible())
   await click('LG · Lower Ground')
   await snap('lower')
@@ -62,9 +71,49 @@ try {
   await snap('first')
   await click('SF · Second Floor')
   await snap('second')
-  await click('The Park Solo Baru home')
+  await click('The Park Mall Solo Baru home')
   await page.setViewportSize({ width: 390, height: 844 })
   await snap('solo-mobile')
+  const entryX = () => page.locator('[data-place="entry"]').evaluate((b) => b.style.left)
+  const originX = await entryX()
+  await click('Gunakan Bahasa Indonesia')
+  await snap('solo-id-mobile')
+  assert.equal(await entryX(), originX)
+  await click('Cari toko dan tempat')
+  await page.getByRole('searchbox').fill('bioskop')
+  await page.locator('.result').filter({ hasText: 'Cinema XXI' }).click()
+  await click('Lihat rute')
+  await click('Tanpa tangga')
+  await page.getByText('Gunakan lift ke SF', { exact: true }).waitFor()
+  await snap('solo-id-route')
+  // Capture the share target without using the system clipboard.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (value) => {
+      window.sharedLink = value
+    }
+  })
+  await click('Salin tautan rute')
+  await page.getByRole('button', { name: 'Tautan disalin' }).waitFor()
+  const shared = new URL(await page.evaluate(() => window.sharedLink))
+  assert.deepEqual(Object.fromEntries(shared.searchParams), {
+    mall: 'solo',
+    lang: 'id',
+    from: 'entry',
+    to: 'cinema-xxi',
+    stepFree: '1',
+  })
+  await click('Lanjut di SF')
+  await click('Langkah')
+  await page
+    .getByText(/Ke arah utara/)
+    .first()
+    .waitFor()
+  await snap('solo-id-steps')
+  await click('Kembali ke peta')
+  await click('Switch to English')
+  await page.getByText('Arrive at Cinema XXI', { exact: true }).waitFor()
+  await click('Finish')
+  await click('The Park Mall Solo Baru home')
   await click('Switch to 2D')
   await snap('solo-plan')
   await click('Search shops and places')
@@ -142,8 +191,8 @@ try {
   await click('Zoom out')
   await click('Reset map view')
   await click('Show starting point')
-  if (existsSync('The Park Solo Baru.html')) {
-    await page.goto(pathToFileURL(resolve('The Park Solo Baru.html')).href)
+  if (existsSync('The Park Mall Solo Baru.html')) {
+    await page.goto(pathToFileURL(resolve('The Park Mall Solo Baru.html')).href)
     await page.locator('.pins').waitFor()
     assert.ok(await page.locator('canvas').isVisible())
     await click('Switch mall')
@@ -152,6 +201,9 @@ try {
     await click('Explore the mall')
     await click('SF · Second Floor')
     await page.locator('[data-place="cinema-xxi"]').waitFor()
+    await click('Gunakan Bahasa Indonesia')
+    await page.getByRole('button', { name: 'SF · Lantai 2', pressed: true }).waitFor()
+    await click('Switch to English')
     console.log('Solo Baru portable file passed')
   }
   if (existsSync('Little Plaza.html')) {
@@ -168,10 +220,38 @@ try {
       return name === 'webgl2' ? null : get.call(this, name, ...args)
     }
   })
+  await page.goto(shared.href)
+  await page.locator('.plan').waitFor()
+  await click('Lanjut di SF')
+  await page.getByText('Tiba di Cinema XXI', { exact: true }).waitFor()
+  await click('Selesai')
   await page.goto(url + '/?mall=solo&from=entry&to=cinema-xxi&stepFree=1')
   await page.locator('.plan').waitFor()
   await click('Continue on SF')
   await page.getByText('Arrive at Cinema XXI', { exact: true }).waitFor()
+  await click('Finish')
+  // The longer Solo Baru title must leave both header actions and language switch reachable.
+  for (const [width, height] of [
+    [320, 640],
+    [375, 812],
+    [430, 932],
+    [768, 1024],
+    [568, 320],
+    [844, 390],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const ok = await page.locator('header').evaluate((h) => {
+      const [brand, search, actions] = Array.from(h.children, (c) => c.getBoundingClientRect())
+      return (
+        actions.right <= innerWidth + 1 &&
+        brand.right <= actions.left &&
+        (search.top >= actions.bottom || (brand.right <= search.left && search.right <= actions.left))
+      )
+    })
+    assert.ok(ok, 'Overlapping map controls at ' + width + ' × ' + height)
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto(url + '/?mall=plaza')
   await page.locator('.plan').waitFor()
   await click('L3 · Sky Terrace')

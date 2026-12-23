@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Search,
+  Languages,
   ChevronDown,
   Leaf,
   Info,
@@ -39,6 +40,7 @@ import {
   homeFloor,
 } from './mall.js'
 import { route, instructions } from './routing.js'
+import { english, indonesian, mapLanguage } from './language.js'
 import { PlaceIcon, categoryIcons, colors } from './icons.jsx'
 import MallView from './MallView.jsx'
 import '@fontsource-variable/outfit'
@@ -46,7 +48,7 @@ import '@fontsource-variable/nunito'
 import './styles.css'
 
 const params = new URLSearchParams(location.search)
-document.title = mallName + ' · ' + (isSolo ? 'Concept map' : 'Interactive mall map')
+const initialLanguage = isSolo ? mapLanguage(params.get('lang'), navigator.language) : 'en'
 const first = byId.get(params.get('from')) || byId.get('entry')
 const last = byId.get(params.get('to'))
 const valid = last && first !== last
@@ -59,9 +61,9 @@ function Button({ label, children, className = '', ...props }) {
   )
 }
 
-function Categories({ active, choose }) {
+function Categories({ t, active, choose }) {
   return (
-    <nav aria-label="Explore places" className="categories panel">
+    <nav aria-label={t('Explore places')} className="categories panel">
       {categories.map((name, index) => {
         const Icon = categoryIcons[index]
         return (
@@ -72,7 +74,7 @@ function Categories({ active, choose }) {
             onClick={() => choose(index)}
           >
             <Icon strokeWidth={2.35} />
-            <span>{name}</span>
+            <span>{t(name)}</span>
           </button>
         )
       })}
@@ -80,7 +82,7 @@ function Categories({ active, choose }) {
   )
 }
 
-function Venues({ close, about }) {
+function Venues({ t, lang, close, about }) {
   const ref = useRef()
   useEffect(() => {
     ref.current.showModal()
@@ -88,39 +90,43 @@ function Venues({ close, about }) {
   return (
     <dialog
       ref={ref}
-      aria-label="Choose a mall"
+      aria-label={t('Choose a mall')}
       onCancel={close}
       onClick={(e) => e.target === ref.current && close()}
     >
       <article className="guide venues panel">
-        <Button label="Close malls" onClick={close}>
+        <Button label={t('Close malls')} onClick={close}>
           <X />
         </Button>
-        <h2>Choose a mall</h2>
-        <a href="?mall=solo" aria-current={isSolo ? 'page' : undefined}>
+        <h2>{t('Choose a mall')}</h2>
+        <a
+          href={isSolo ? '?mall=solo&lang=' + lang : '?mall=solo'}
+          aria-current={isSolo ? 'page' : undefined}
+        >
           <Leaf />
           <span>
-            <strong>The Park Solo Baru</strong>Indonesia · Concept map
+            <strong>The Park Mall Solo Baru</strong>Indonesia · {t('Concept map')}
           </span>
           {isSolo && <Check />}
         </a>
         <a href="?mall=plaza" aria-current={!isSolo ? 'page' : undefined}>
           <img src="/bag.svg" width="26" alt="" />
           <span>
-            <strong>Little Plaza</strong>Fictional mall
+            <strong>Little Plaza</strong>
+            {t('Fictional mall')}
           </span>
           {!isSolo && <Check />}
         </a>
         <button className="about-link" onClick={about}>
           <Info size={18} />
-          Map guide &amp; sources
+          {t('Map guide & sources')}
         </button>
       </article>
     </dialog>
   )
 }
 
-function Guide({ close }) {
+function Guide({ t, close }) {
   const dialog = useRef()
   useEffect(() => {
     dialog.current.showModal()
@@ -128,19 +134,21 @@ function Guide({ close }) {
   return (
     <dialog ref={dialog} onCancel={close} onClick={(e) => e.target === dialog.current && close()}>
       <article className="guide panel">
-        <Button label="Close guide" onClick={close}>
+        <Button label={t('Close guide')} onClick={close}>
           <X />
         </Button>
         {isSolo ? (
           <>
-            <h2>The Park Solo Baru</h2>
+            <h2>{mallName}</h2>
             <p className="disclaimer">
-              Independent concept map. Shop locations, entrances, lifts and paths are approximate. Follow
-              mall signs when visiting.
+              {t(
+                'Independent concept map. Shop locations, entrances, lifts and paths are approximate. Follow mall signs when visiting.',
+              )}
             </p>
             <p>
-              Browse selected tenants on four levels in Sukoharjo, Central Java. The route preview
-              illustrates how the app works.
+              {t(
+                'Browse selected tenants on four levels in Sukoharjo, Central Java. The route preview illustrates how the app works.',
+              )}
             </p>
           </>
         ) : (
@@ -156,28 +164,34 @@ function Guide({ close }) {
         <div>
           <Move />
           <span>
-            <strong>Explore in 3D</strong>Drag to pan and pinch or scroll to zoom. Rotate with two fingers
-            or Shift + drag. Tap the compass to reset.
+            <strong>{t('Explore in 3D')}</strong>
+            {t(
+              'Drag to pan and pinch or scroll to zoom. Rotate with two fingers or Shift + drag. Tap the compass to reset.',
+            )}
           </span>
         </div>
         <div>
           <MousePointer2 />
           <span>
-            <strong>Find a place</strong>Tap a shop, search by name or browse the categories. Use the level
-            buttons to change floors.
+            <strong>{t('Find a place')}</strong>
+            {t(
+              'Tap a shop, search by name or browse the categories. Use the level buttons to change floors.',
+            )}
           </span>
         </div>
         <div>
           <Route />
           <span>
-            <strong>Plan a walk</strong>Choose Directions and set a start. Follow the trail and confirm each
-            floor change. Step-free routes use the elevator.
+            <strong>{t('Plan a walk')}</strong>
+            {t(
+              'Choose Directions and set a start. Follow the trail and confirm each floor change. Step-free routes use the elevator.',
+            )}
           </span>
         </div>
-        <p className="note">The start is a map reference. This demo doesn't track your position.</p>
+        <p className="note">{t("The start is a map reference. This demo doesn't track your position.")}</p>
         {isSolo && (
           <p className="sources">
-            Aisles adapted and simplified from figures 6–9 in{' '}
+            {t('Aisles adapted and simplified from figures 6–9 in')}{' '}
             <a href="https://proceedings.ums.ac.id/siar/article/view/5679" target="_blank" rel="noreferrer">
               Pranata &amp; Astuti (2025)
             </a>
@@ -185,15 +199,15 @@ function Guide({ close }) {
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
               CC BY 4.0
             </a>
-            . Tenant references from the{' '}
+            . {t('Tenant references from the')}{' '}
             <a target="_blank" rel="noreferrer" href="https://mall.theparksolo.com/tenant-directory.html">
-              mall directory
+              {t('mall directory')}
             </a>
             .
           </p>
         )}
         <button className="primary" onClick={close}>
-          Explore the mall <ArrowRight />
+          {t('Explore the mall')} <ArrowRight />
         </button>
       </article>
     </dialog>
@@ -201,6 +215,7 @@ function Guide({ close }) {
 }
 
 function Directory({
+  t,
   panel,
   category,
   floor,
@@ -221,10 +236,10 @@ function Directory({
   const list = findPlaces(query, category, floor)
   const active = panel === 'from' ? start : dest
   return (
-    <section className="directory panel" aria-label={planning ? 'Plan directions' : 'Directory'}>
+    <section className="directory panel" aria-label={t(planning ? 'Plan directions' : 'Directory')}>
       <div className="directory-head">
-        <h2>{planning ? 'Directions' : categories[category]}</h2>
-        <Button label="Close search" onClick={close}>
+        <h2>{t(planning ? 'Directions' : categories[category])}</h2>
+        <Button label={t('Close search')} onClick={close}>
           <X />
         </Button>
       </div>
@@ -232,15 +247,15 @@ function Directory({
         <div className="endpoints">
           <div>
             <button className={panel === 'from' ? 'editing' : ''} onClick={() => chooseField('from')}>
-              <CircleDot /> {start.name}
+              <CircleDot /> {t(start.name)}
               <small>{floors[start.level].code}</small>
             </button>
             <button className={panel === 'to' ? 'editing' : ''} onClick={() => chooseField('to')}>
-              <MapPin /> {dest?.name || 'Choose destination'}
+              <MapPin /> {t(dest?.name || 'Choose destination')}
               <small>{dest && floors[dest.level].code}</small>
             </button>
           </div>
-          <Button label="Swap start and destination" disabled={!dest} onClick={swap}>
+          <Button label={t('Swap start and destination')} disabled={!dest} onClick={swap}>
             <ArrowUpDown />
           </Button>
         </div>
@@ -250,13 +265,15 @@ function Directory({
         <input
           ref={input}
           type="search"
-          aria-label="Find a place"
+          aria-label={t('Find a place')}
           placeholder={
             panel === 'from'
-              ? 'Choose a starting point'
+              ? t('Choose a starting point')
               : panel === 'to'
-                ? 'Where are you going?'
-                : 'Search ' + categories[category].toLowerCase()
+                ? t('Where are you going?')
+                : category === 0
+                  ? t('Search shops and places')
+                  : t('Search') + ' ' + t(categories[category]).toLowerCase()
           }
           value={query}
           onChange={(e) => changeQuery(e.target.value)}
@@ -269,10 +286,10 @@ function Directory({
         />
       </label>
       <div className="results">
-        {!list.length && <p className="no-results">No matching places. Try a different name.</p>}
+        {!list.length && <p className="no-results">{t('No matching places. Try a different name.')}</p>}
         {list.map((p, i) => (
           <React.Fragment key={p.id}>
-            {p.level !== list[i - 1]?.level && <h3>{floorName(p.level)}</h3>}
+            {p.level !== list[i - 1]?.level && <h3>{floorName(p.level, t)}</h3>}
             <button
               className="result"
               onClick={() => pick(p)}
@@ -280,8 +297,8 @@ function Directory({
             >
               <PlaceIcon p={p} size={20} />
               <span>
-                <strong>{p.name}</strong>
-                <small>{p.detail}</small>
+                <strong>{t(p.name)}</strong>
+                <small>{t(p.detail)}</small>
               </span>
               {planning && active === p ? (
                 <Check />
@@ -299,10 +316,14 @@ function Directory({
   )
 }
 
-function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
+function Walk({ t, lang, journey, step, setStep, exit, edit, stepFree, toggle }) {
   const { from, to, legs, walk } = journey
   const leg = legs[step]
-  const connector = leg.change?.kind === 'lift' ? 'elevator' : 'escalators'
+  function nextInstruction(part) {
+    if (!part.change) return t('Arrive at') + ' ' + t(to.name)
+    const action = t(part.change.kind === 'lift' ? 'Take the elevator to' : 'Take the escalators to')
+    return action + ' ' + floors[part.change.level].code
+  }
   const next = leg.change && floors[leg.change.level].code
   const [copied, copy] = useState(false)
   const steps = useRef()
@@ -312,6 +333,7 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
     const url = new URL(location.href)
     url.search = new URLSearchParams({
       mall: mallKey,
+      ...(isSolo ? { lang } : {}),
       from: from.id,
       to: to.id,
       ...(stepFree ? { stepFree: '1' } : {}),
@@ -321,64 +343,66 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
       copy(true)
       timer.current = setTimeout(() => copy(false), 2000)
     } catch {
-      window.prompt('Copy route link', url.toString())
+      window.prompt(t('Copy route link'), url.toString())
     }
   }
   return (
-    <section className="walk panel" aria-label="Walking directions">
+    <section className="walk panel" aria-label={t('Walking directions')}>
       <div className="walk-header">
-        <button onClick={edit} title="Edit route" className="summary">
-          <span>{from.name}</span>
+        <button onClick={edit} title={t('Edit route')} className="summary">
+          <span>{t(from.name)}</span>
           <ArrowRight size={17} />
-          <span>{to.name}</span>
+          <span>{t(to.name)}</span>
         </button>
-        <small>{isSolo ? 'Preview' : Math.round(walk) + ' m walk'}</small>
-        <Button label={copied ? 'Link copied' : 'Copy route link'} onClick={share}>
+        <small>{isSolo ? t('Preview') : Math.round(walk) + ' m walk'}</small>
+        <Button label={t(copied ? 'Link copied' : 'Copy route link')} onClick={share}>
           {copied ? <Check /> : <SquareArrowOutUpRight />}
         </Button>
-        <Button label="Close route" onClick={exit}>
+        <Button label={t('Close route')} onClick={exit}>
           <X />
         </Button>
       </div>
       <div className="instruction" aria-live="polite">
         <b>{floors[leg.level].code}</b>
         <div>
-          <strong>{leg.change ? 'Take the ' + connector + ' to ' + next : 'Arrive at ' + to.name}</strong>
+          <strong>{nextInstruction(leg)}</strong>
           <small>
             {isSolo
-              ? 'Concept route · Unverified'
+              ? t('Concept route · Unverified')
               : floorName(leg.level) + ' · ' + Math.round(leg.walk) + ' m on this floor'}
           </small>
         </div>
         <button className="steps-link" onClick={() => steps.current.showModal()}>
-          <ListOrdered size={17} /> Steps
+          <ListOrdered size={17} /> {t('Steps')}
         </button>
       </div>
       <dialog
         ref={steps}
-        aria-label="Route steps"
+        aria-label={t('Route steps')}
         onClick={(e) => e.target === steps.current && steps.current.close()}
       >
         <article className="guide steps panel">
-          <Button label="Close steps" onClick={() => steps.current.close()}>
+          <Button label={t('Close steps')} onClick={() => steps.current.close()}>
             <X />
           </Button>
-          <h2>{isSolo ? 'Route preview' : 'Walking directions'}</h2>
+          <h2>{t(isSolo ? 'Route preview' : 'Walking directions')}</h2>
           {isSolo && (
             <p className="disclaimer">
-              Illustrative route only. Shop positions and accessible paths have not been checked on site.
+              {t(
+                'Illustrative route only. Shop positions and accessible paths have not been checked on site.',
+              )}
             </p>
           )}
           <p>
-            {from.name} → {to.name}
+            {t(from.name)} → {t(to.name)}
             {!isSolo && ' · ' + Math.round(walk) + ' m walk'}
           </p>
           {legs.map((part, i) => (
             <section key={i}>
-              <h3>{floorName(part.level)}</h3>
+              <h3>{floorName(part.level, t)}</h3>
               {part.walk > 0 && (
                 <ol>
-                  {instructions(part).map(({ action, length, cue }, n) => (
+                  {instructions(part, t).map(({ action, length, cue }, n) => (
                     <li key={n}>
                       {action}
                       {!isSolo && ' for ' + Math.round(length) + ' m'}
@@ -387,33 +411,26 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
                   ))}
                 </ol>
               )}
-              <strong>
-                {part.change
-                  ? 'Take the ' +
-                    (part.change.kind === 'lift' ? 'elevator' : 'escalators') +
-                    ' to ' +
-                    floors[part.change.level].code +
-                    '.'
-                  : 'Arrive at ' + to.name + '.'}
-              </strong>
+              <strong>{nextInstruction(part)}.</strong>
             </section>
           ))}
           <button className="primary" onClick={() => steps.current.close()}>
-            Back to map
+            {t('Back to map')}
           </button>
         </article>
       </dialog>
       <div className="walk-controls">
         <button className="step-free" aria-pressed={stepFree} onClick={toggle}>
-          <Accessibility size={18} /> Step-free {stepFree && <Check size={15} />}
+          <Accessibility size={18} /> {t('Step-free')} {stepFree && <Check size={15} />}
         </button>
         {step > 0 && (
-          <Button label="Previous floor" onClick={() => setStep(step - 1)}>
+          <Button label={t('Previous floor')} onClick={() => setStep(step - 1)}>
             <ChevronLeft />
           </Button>
         )}
         <button className="primary" onClick={() => (leg.change ? setStep(step + 1) : exit())}>
-          {leg.change ? 'Continue on ' + next : 'Finish'} {leg.change ? <ArrowRight /> : <Check />}
+          {leg.change ? t('Continue on') + ' ' + next : t('Finish')}{' '}
+          {leg.change ? <ArrowRight /> : <Check />}
         </button>
       </div>
     </section>
@@ -421,6 +438,22 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
 }
 
 function App() {
+  const [lang, setLang] = useState(initialLanguage)
+  const t = lang === 'id' ? indonesian : english
+  useEffect(() => {
+    document.documentElement.lang = lang
+    document.title = mallName + ' · ' + (isSolo ? t('Concept map') : 'Interactive mall map')
+  }, [lang, t])
+  function switchLanguage() {
+    const next = lang === 'id' ? 'en' : 'id'
+    setLang(next)
+    // Portable builds can run on file URLs, where query changes can be blocked.
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href)
+      url.searchParams.set('lang', next)
+      history.replaceState(history.state, '', url)
+    }
+  }
   const [floor, setFloor] = useState(first.level)
   const [start, setStart] = useState(first)
   const [dest, setDest] = useState(valid ? last : null)
@@ -543,7 +576,7 @@ function App() {
       </div>
       <MallView
         ref={map}
-        {...{ floor, selected, start, leg, flat }}
+        {...{ t, floor, selected, start, leg, flat }}
         unsupported={() => {
           fallback(true)
           switchView(true)
@@ -565,7 +598,7 @@ function App() {
               setFloor(homeFloor)
               map.current.reset()
             }}
-            aria-label={mallName + ' home'}
+            aria-label={mallName + ' ' + t('home')}
           >
             {isSolo ? (
               <>
@@ -573,7 +606,7 @@ function App() {
                   <Leaf size={29} />
                 </span>
                 <span className="park-title">
-                  The Park<small>Solo Baru · Preview</small>
+                  The Park Mall<small>Solo Baru · {t('Preview')}</small>
                 </span>
               </>
             ) : (
@@ -585,38 +618,53 @@ function App() {
               </>
             )}
           </button>
-          <Button label="Switch mall" className="swap" onClick={() => switchMall(true)}>
+          <Button label={t('Switch mall')} className="swap" onClick={() => switchMall(true)}>
             <ChevronDown />
           </Button>
         </div>
-        <button
-          className="search panel"
-          aria-label="Search shops and places"
-          onClick={() => show('search')}
-        >
-          <Search />
-          Search shops and places<kbd>/</kbd>
-        </button>
+        <div className="search panel">
+          <button
+            className="search-field"
+            aria-label={t('Search shops and places')}
+            onClick={() => show('search')}
+          >
+            <Search />
+            <span>{t('Search shops and places')}</span>
+            <kbd>/</kbd>
+          </button>
+          {isSolo && (
+            <button
+              className="language"
+              onClick={switchLanguage}
+              lang={lang === 'id' ? 'en' : 'id'}
+              aria-label={lang === 'id' ? 'Switch to English' : 'Gunakan Bahasa Indonesia'}
+              title={lang === 'id' ? 'English' : 'Bahasa Indonesia'}
+            >
+              <Languages size={18} />
+              {lang === 'id' ? 'EN' : 'ID'}
+            </button>
+          )}
+        </div>
         <div className="head-actions">
           <button className="primary directions" onClick={() => show('to')}>
             <span className="bend">
               <CornerUpRight />
             </span>
-            Directions
+            {t('Directions')}
           </button>
-          <Button label="Map guide" className="panel guide-btn" onClick={() => help(true)}>
+          <Button label={t('Map guide')} className="panel guide-btn" onClick={() => help(true)}>
             <HelpCircle />
           </Button>
         </div>
       </header>
-      <aside className="levels panel" aria-label="Floors">
+      <aside className="levels panel" aria-label={t('Floors')}>
         <Layers3 className="layers" />
         {[3, 2, 1, 0].map((i) => (
           <button
             key={i}
             aria-pressed={floor === i}
-            title={floorName(i)}
-            aria-label={floorName(i)}
+            title={floorName(i, t)}
+            aria-label={floorName(i, t)}
             className={journey?.legs.some((g) => g.level === i) ? 'via' : ''}
             onClick={() => showFloor(i)}
           >
@@ -624,25 +672,25 @@ function App() {
           </button>
         ))}
       </aside>
-      <aside className="tools" aria-label="Map controls">
-        <Button className="panel compass" label="Reset map view" onClick={() => map.current.reset()}>
+      <aside className="tools" aria-label={t('Map controls')}>
+        <Button className="panel compass" label={t('Reset map view')} onClick={() => map.current.reset()}>
           <span style={{ transform: 'rotate(' + angle + 'rad)' }}>
             <strong>N</strong>
             <i />
           </span>
         </Button>
         <div className="panel zoom">
-          <Button label="Zoom in" onClick={() => map.current.zoom(1.28)}>
+          <Button label={t('Zoom in')} onClick={() => map.current.zoom(1.28)}>
             <Plus />
           </Button>
-          <Button label="Zoom out" onClick={() => map.current.zoom(1 / 1.28)}>
+          <Button label={t('Zoom out')} onClick={() => map.current.zoom(1 / 1.28)}>
             <Minus />
           </Button>
         </div>
         {!noGL && (
           <Button
             className="panel mode"
-            label={flat ? 'Switch to 3D' : 'Switch to 2D'}
+            label={t(flat ? 'Switch to 3D' : 'Switch to 2D')}
             onClick={() => switchView(!flat)}
           >
             {flat ? '3D' : '2D'}
@@ -650,7 +698,7 @@ function App() {
         )}
         <Button
           className="panel locate"
-          label="Show starting point"
+          label={t('Show starting point')}
           onClick={() => {
             clear()
             setFloor(start.level)
@@ -664,16 +712,16 @@ function App() {
         <div>
           {isSolo ? floors[floor].code + ' · Solo Baru' : floor === 0 ? 'Ground floor' : 'Level ' + floor}
         </div>
-        <h1>{floors[floor].name}</h1>
+        <h1>{t(floors[floor].name)}</h1>
       </div>
       {!journey && !selected && (
-        <Categories active={panel === 'search' ? category : -1} choose={categoryMenu} />
+        <Categories t={t} active={panel === 'search' ? category : -1} choose={categoryMenu} />
       )}
       {!journey && !selected && (
         <button className="tip" onClick={() => help(true)}>
           {isSolo ? (
             <>
-              <Info size={16} /> <span>Concept map · About &amp; sources</span>
+              <Info size={16} /> <span>{t('Concept map · About & sources')}</span>
             </>
           ) : (
             <>
@@ -683,16 +731,16 @@ function App() {
         </button>
       )}
       {selected && (
-        <section className="details panel" aria-label="Place details">
+        <section className="details panel" aria-label={t('Place details')}>
           <div className="place-name">
             <PlaceIcon p={selected} size={26} />
             <div>
-              <h2>{selected.name}</h2>
+              <h2>{t(selected.name)}</h2>
               <small>
-                {selected.unit || floors[floor].code} · {selected.detail}
+                {selected.unit || floors[floor].code} · {t(selected.detail)}
               </small>
             </div>
-            <Button label="Close details" onClick={clear}>
+            <Button label={t('Close details')} onClick={clear}>
               <X />
             </Button>
           </div>
@@ -705,17 +753,19 @@ function App() {
               }}
             >
               <CircleDot />
-              Start here
+              {t('Start here')}
             </button>
             <button className="primary" onClick={() => (selected === start ? show('to') : go(selected))}>
               <Navigation size={16} />{' '}
-              {selected === start ? 'Choose destination' : isSolo ? 'Preview route' : 'Get directions'}
+              {t(selected === start ? 'Choose destination' : isSolo ? 'Preview route' : 'Get directions')}
             </button>
           </div>
         </section>
       )}
       {journey && leg && (
         <Walk
+          t={t}
+          lang={lang}
           journey={journey}
           step={step}
           setStep={next}
@@ -733,7 +783,7 @@ function App() {
         <>
           <div className="scrim" onClick={() => open(null)} />
           <Directory
-            {...{ panel, category, floor, query, start, dest, pick }}
+            {...{ t, panel, category, floor, query, start, dest, pick }}
             close={() => open(null)}
             changeQuery={search}
             chooseField={show}
@@ -741,9 +791,11 @@ function App() {
           />
         </>
       )}
-      {guide && <Guide close={() => help(false)} />}
+      {guide && <Guide t={t} close={() => help(false)} />}
       {venues && (
         <Venues
+          t={t}
+          lang={lang}
           close={() => switchMall(false)}
           about={() => {
             switchMall(false)

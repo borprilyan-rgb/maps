@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mapLanguage, indonesian } from '../src/language.js'
 
 // Each test file runs in its own Node process, just as each mall loads in its own document.
 globalThis.location = { search: '?mall=solo' }
@@ -19,6 +20,38 @@ test('the Solo Baru directory and level codes match the modeled locations', () =
   assert.equal(findPlaces('LG-0010', 0, 2)[0].id, 'lotte-mart')
   assert.equal(byId.has('sky'), false)
   assert.equal(route('entry', 'sky'), null)
+})
+
+test('language preference and bilingual lookup use the same place IDs', () => {
+  assert.equal(mapLanguage(null, 'id-ID'), 'id')
+  assert.equal(mapLanguage('en', 'id-ID'), 'en')
+  assert.equal(mapLanguage('id', 'en-US'), 'id')
+  assert.equal(mapLanguage('unknown', 'en-US'), 'en')
+  for (const [query, expected] of [
+    ['bioskop', 'cinema-xxi'],
+    ['pintu masuk', 'entry'],
+    ['parkir', 'parking'],
+    ['eskalator lantai 2', 'escalator-3'],
+    ['toilet lantai dasar', 'wc-1'],
+    ['kamar kecil LG', 'wc-0'],
+    ['sepatu lantai 1', 'skechers'],
+    ['lift lantai bawah', 'lift-0'],
+    ['buku', 'gramedia'],
+    ['coffee GF', 'starbucks'],
+  ]) {
+    assert.equal(findPlaces(query, 0, 1)[0]?.id, expected, query)
+  }
+  assert.deepEqual(findPlaces('bioskop lantai 1', 0, 1), [])
+  assert.equal(findPlaces('lantai 1', 0, 1).length, levels[2].length)
+  assert.equal(findPlaces('lantai 2', 0, 1).length, levels[3].length)
+  for (const p of places.filter((p) => p.unit)) assert.equal(indonesian(p.name), p.name)
+  const journey = route('entry', 'cinema-xxi', true)
+  const steps = journey.legs.flatMap((leg) => instructions(leg, indonesian))
+  assert.equal(steps[0].action, 'Ke arah utara')
+  assert.equal(steps[1].action, 'Belok kiri (barat)')
+  assert.equal(steps[2].action, 'Belok kiri (selatan)')
+  assert.equal(steps.at(-1).cue, ' menuju Cinema XXI')
+  assert.ok(steps.every((s) => /^(Ke arah|Belok|Putar balik)/.test(s.action)))
 })
 
 test('every Solo Baru route reaches its destination and avoids all shop interiors', () => {

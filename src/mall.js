@@ -1,4 +1,5 @@
 import { soloFloors, soloLevels } from './solo.js'
+import { english, indonesian } from './language.js'
 
 // Existing shared links without a mall key belong to Little Plaza.
 const params = new URLSearchParams(globalThis.location?.search)
@@ -9,7 +10,7 @@ export const isSolo = params.has('mall')
     globalThis.document?.documentElement.dataset.mall !== 'plaza' &&
     typeof window !== 'undefined'
 export const mallKey = isSolo ? 'solo' : 'plaza'
-export const mallName = isSolo ? 'The Park Solo Baru' : 'Little Plaza'
+export const mallName = isSolo ? 'The Park Mall Solo Baru' : 'Little Plaza'
 export const homeFloor = isSolo ? 1 : 0
 const plazaFloors = [
   { code: 'G', name: 'Garden Court', landmark: 'Fountain', color: '#2da586' },
@@ -111,43 +112,53 @@ export const floors = isSolo ? soloFloors : plazaFloors
 export const levels = isSolo ? soloLevels : plazaLevels
 export const places = levels.flat()
 export const byId = new Map(places.map((p) => [p.id, p]))
-export const floorName = (n) => floors[n].code + ' · ' + floors[n].name
+export const floorName = (n, t = english) => floors[n].code + ' · ' + t(floors[n].name)
 const unaccent = (text) =>
   text
     .normalize('NFD')
     .replace(/\p{Mark}/gu, '')
     .toLowerCase()
+// Index the two languages together, even if the visitor has switched the UI.
+const aliases = {
+  lift: 'lift elevator',
+  wc: 'toilet bathroom wc kamar kecil',
+  moon: 'musholla musala',
+  escalator: 'tangga berjalan',
+  parking: 'parking',
+  basket: 'supermarket swalayan',
+  film: 'film nonton',
+  coffee: 'kafe cafe',
+}
+const searchIndex = new Map(
+  places.map((p) => {
+    const labels = [p.name, p.detail, categories[p.category], floors[p.level].name]
+    const floorAliases = isSolo
+      ? ['basement', '', 'level 1', 'level 2'][p.level]
+      : p.level === 0
+        ? 'ground'
+        : 'level ' + p.level
+    return [
+      p,
+      unaccent(
+        [
+          ...labels,
+          ...(isSolo ? labels.map(indonesian) : []),
+          p.unit,
+          floors[p.level].code,
+          floorAliases,
+          aliases[p.icon],
+        ].join(' '),
+      ),
+    ]
+  }),
+)
 export const findPlaces = (query, category, floor) => {
-  const terms = unaccent(query).trim().split(/\s+/)
+  // Keep "lantai 1" together so the number cannot match a shop unit on another floor.
+  const terms = unaccent(query).match(/\b(?:lantai|level) [12]\b|\S+/g) ?? []
   return places
     .filter((p) => {
       if (category && category !== p.category) return false
-      const text = unaccent(
-        [
-          p.name,
-          p.detail,
-          p.unit,
-          categories[p.category],
-          floorName(p.level),
-          isSolo
-            ? [
-                'basement lower ground lantai bawah',
-                'ground lantai dasar',
-                'level 1 lantai 1',
-                'level 2 lantai 2',
-              ][p.level]
-            : p.level === 0
-              ? 'ground'
-              : 'level ' + p.level,
-          p.icon === 'lift'
-            ? 'lift elevator'
-            : p.icon === 'wc'
-              ? 'toilet bathroom wc'
-              : p.icon === 'moon'
-                ? 'musholla musala'
-                : '',
-        ].join(' '),
-      )
+      const text = searchIndex.get(p)
       return terms.every((t) => text.includes(t))
     })
     .sort((a, b) => Number(b.level === floor) - Number(a.level === floor) || a.level - b.level)

@@ -1,5 +1,6 @@
 import { levels, byId, floors, isSolo } from './mall.js'
 import { addArcade } from './solo.js'
+import { english } from './language.js'
 
 // Each edge follows a public aisle or an explicit vertical connection.
 const nodes = new Map()
@@ -97,7 +98,7 @@ export function route(from, to, stepFree = false) {
 }
 
 // Collapse intermediate graph nodes on the same straight aisle into one cue.
-export function instructions(leg) {
+export function instructions(leg, t = english) {
   const segments = []
   for (let i = 1; i < leg.points.length; i++) {
     const a = leg.points[i - 1],
@@ -120,17 +121,19 @@ export function instructions(leg) {
       (p) => p.unit && p.x === end.x && Math.sign(p.z) === Math.sign(end.z),
     )
     let cue = ''
-    if (destination) cue = ' to ' + destination.name
+    if (destination) cue = ' ' + t('to') + ' ' + t(destination.name)
     else if (isSolo) {
       const near = levels[leg.level]
         .filter((p) => p.unit)
         .map((p) => ({ name: p.name, d: Math.hypot(end.x - p.door[0], end.z - p.door[1]) }))
         .sort((a, b) => a.d - b.d)[0]
-      if (near?.d < 3.6) cue = ' near ' + near.name
-      else if (Math.abs(end.x) >= 8) cue = ' at the ' + (end.x < 0 ? 'west' : 'east') + ' court'
-      else cue = ' along the arcade'
+      if (near?.d < 3.6) cue = ' ' + t('near') + ' ' + near.name
+      else if (Math.abs(end.x) >= 8) cue = ' ' + t(end.x < 0 ? 'at the west court' : 'at the east court')
+      else cue = ' ' + t('along the arcade')
     } else if (landmark) cue = ' to the aisle by ' + landmark.name
     else if (!end.x) cue = ' toward the ' + floors[leg.level].landmark.toLowerCase()
-    return { action, length, cue }
+    // Several corners can share a landmark. Include the map bearing to distinguish them.
+    const bearing = isSolo && previous && !destination ? ' (' + t(direction) + ')' : ''
+    return { action: t(action) + bearing, length, cue }
   })
 }
