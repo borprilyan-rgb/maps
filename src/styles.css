@@ -383,6 +383,142 @@ header > * {
   width: 1.68em;
   filter: drop-shadow(0 4px 2px #585cc523);
 }
+.mall-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.swap {
+  width: 29px;
+  height: 29px;
+  background: #ffffffaf;
+}
+.swap svg {
+  width: 17px;
+}
+.park-mark {
+  display: grid;
+  place-items: center;
+  transform: rotate(-8deg);
+  width: 1.55em;
+  height: 1.55em;
+  background: linear-gradient(135deg, #46c4a2, #137f79);
+  border-radius: 49% 22% 49% 29%;
+  color: white;
+  box-shadow:
+    0 3px 0 #166964,
+    0 7px 12px #127d782d;
+}
+.park-mark svg {
+  width: 1em;
+}
+.park-title {
+  display: grid;
+  text-align: left;
+  line-height: 1.05;
+  color: #1d4c52;
+}
+.park-title small {
+  font:
+    850 clamp(9px, 0.77vw, 13px) 'Nunito Variable',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #356365;
+  margin-top: 3px;
+}
+.park .sky {
+  background:
+    radial-gradient(ellipse at 50% 40%, #efffff 2%, transparent 67%),
+    linear-gradient(150deg, #a7ddfb, #c4f7e4 75%, #92dcd7);
+}
+.park .floor-caption h1,
+.park .tip {
+  color: #215958;
+}
+.park .guide .disclaimer {
+  border-radius: 15px;
+  background: #fff2d6;
+  color: #76440a;
+  padding: 11px 14px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.sources {
+  font-size: 13px;
+  margin-top: 10px;
+}
+.sources a {
+  color: #394fc0;
+}
+.about-link {
+  font-size: 14px;
+  margin: 18px auto 0;
+  color: #484dbd;
+  border-radius: 9px;
+  padding: 6px;
+}
+.venues a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #f0f4fa;
+  border-radius: 16px;
+  padding: 13px 16px;
+  text-decoration: none;
+  color: #485973;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.venues a span {
+  flex: 1;
+}
+.venues a[aria-current],
+.venues a:hover {
+  background: #def6f0;
+  color: #236960;
+}
+.venues a:focus-visible {
+  outline: 3px solid var(--purple);
+}
+@media (max-width: 880px) and (orientation: landscape) {
+  .mall-name {
+    gap: 2px;
+  }
+  .brand {
+    font-size: 19px !important;
+  }
+  .park-title small {
+    font-size: 8px;
+  }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  .mall-name {
+    gap: 3px;
+  }
+  .brand {
+    font-size: 21px !important;
+    gap: 5px !important;
+  }
+  .head-actions {
+    gap: 5px !important;
+  }
+  .swap {
+    width: 24px;
+    height: 24px;
+  }
+  .park-title small {
+    font-size: 8px;
+  }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  .brand {
+    font-size: 18px !important;
+  }
+  .directions {
+    padding: 0 8px !important;
+  }
+}
 .brand em {
   font-style: normal;
   color: var(--purple);

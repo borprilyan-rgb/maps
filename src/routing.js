@@ -1,4 +1,5 @@
-import { levels, byId, floors } from './mall.js'
+import { levels, byId, floors, isSolo } from './mall.js'
+import { addArcade } from './solo.js'
 
 // Each edge follows a public aisle or an explicit vertical connection.
 const nodes = new Map()
@@ -13,7 +14,7 @@ function connect(a, b, kind = 'walk', cost) {
   u.edges.push({ to: b, kind, cost })
   v.edges.push({ to: a, kind, cost })
 }
-levels.forEach((places, l) => {
+function addPlaza(places, l) {
   const aisle = (x, z) => [l, x, z].join('/')
   const xs = [-16, -8, -5, 0, 5, 8, 16]
   for (const z of [-4.5, 4.5]) {
@@ -31,6 +32,11 @@ levels.forEach((places, l) => {
     node(place.id, l, x, z)
     connect(place.id, aisle(z === 0 ? Math.sign(x) * 16 : x, Math.sign(z) * 4.5))
   }
+}
+
+levels.forEach((places, l) => {
+  if (isSolo) addArcade(l, places, node, connect)
+  else addPlaza(places, l)
   // Taking the elevator has a fixed waiting cost. A single ride can skip levels.
   for (let lower = 0; lower < l; lower++)
     connect('lift-' + lower, 'lift-' + l, 'lift', 10 + 4 * (l - lower))
@@ -115,7 +121,15 @@ export function instructions(leg) {
     )
     let cue = ''
     if (destination) cue = ' to ' + destination.name
-    else if (landmark) cue = ' to the aisle by ' + landmark.name
+    else if (isSolo) {
+      const near = levels[leg.level]
+        .filter((p) => p.unit)
+        .map((p) => ({ name: p.name, d: Math.hypot(end.x - p.door[0], end.z - p.door[1]) }))
+        .sort((a, b) => a.d - b.d)[0]
+      if (near?.d < 3.6) cue = ' near ' + near.name
+      else if (Math.abs(end.x) >= 8) cue = ' at the ' + (end.x < 0 ? 'west' : 'east') + ' court'
+      else cue = ' along the arcade'
+    } else if (landmark) cue = ' to the aisle by ' + landmark.name
     else if (!end.x) cue = ' toward the ' + floors[leg.level].landmark.toLowerCase()
     return { action, length, cue }
   })

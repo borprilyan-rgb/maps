@@ -5,6 +5,19 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export function modelKit(root) {
   const batches = new Map()
   const object = new T.Object3D()
+  // Storefronts share the same basic model, scaled to each unit's footprint.
+  const frame = new T.Matrix4()
+  function at(x, z, width, height, depth, rotation, draw) {
+    frame
+      .makeRotationY(rotation)
+      .scale(new T.Vector3(width, height, depth))
+      .setPosition(x, 0, z)
+    try {
+      draw()
+    } finally {
+      frame.identity()
+    }
+  }
   const matte = new T.MeshStandardMaterial({ roughness: 0.82 })
   function add(key, create, x, y, z, w, h, d, color, rotation = [0, 0, 0]) {
     if (!batches.has(key)) batches.set(key, { geometry: create(), items: [] })
@@ -12,7 +25,7 @@ export function modelKit(root) {
     object.rotation.set(...rotation)
     object.scale.set(w, h, d)
     object.updateMatrix()
-    batches.get(key).items.push([object.matrix.clone(), new T.Color(color)])
+    batches.get(key).items.push([object.matrix.clone().premultiply(frame), new T.Color(color)])
   }
   function box(x, y, z, w, h, d, c, r = 0, rot) {
     if (!r) add('cube', () => new T.BoxGeometry(), x, y, z, w, h, d, c, rot)
@@ -97,6 +110,7 @@ export function modelKit(root) {
     )
     panel.position.set(x, y, z)
     panel.rotation.set(...rot)
+    panel.applyMatrix4(frame)
     root.add(panel)
   }
   function finish() {
@@ -112,7 +126,7 @@ export function modelKit(root) {
     }
     batches.clear()
   }
-  return { box, ball, cyl, ring, slab, sign, finish }
+  return { box, ball, cyl, ring, slab, sign, finish, at }
 }
 
 export function dispose(root) {

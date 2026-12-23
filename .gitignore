@@ -1,6 +1,7 @@
 node_modules/
 dist/
 Little Plaza.html
+The Park Solo Baru.html
 .checks/
 .env*
 *.log

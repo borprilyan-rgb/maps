@@ -6,7 +6,7 @@ const ivory = '#fffaf0',
   slate = '#475776',
   wood = '#d98c54'
 
-function tree(k, x, z, s = 1, pink = false) {
+export function tree(k, x, z, s = 1, pink = false) {
   const { cyl, ball } = k
   cyl(x, 0.36, z, 0.82 * s, 0.64, ivory, 1.13)
   cyl(x, 0.7, z, 0.8 * s, 0.08, '#90604d')
@@ -141,7 +141,7 @@ function transport(k, l) {
   }
 }
 
-function person(k, x, z, index) {
+export function person(k, x, z, index) {
   const { cyl, ball } = k
   const shirt = ['#f89c37', '#e774a1', '#7662df', '#2dabc7', '#76af48'][index % 5]
   const skin = ['#fece9d', '#bd794c', '#e4a173'][index % 3]

@@ -1,5 +1,9 @@
 import {
   Accessibility,
+  HeartPulse,
+  Watch,
+  CircleParking,
+  Landmark,
   ArrowUpDown,
   ArrowUpRight,
   Baby,
@@ -36,6 +40,11 @@ import {
   Utensils,
 } from 'lucide-react'
 const icons = {
+  heart: HeartPulse,
+  watch: Watch,
+  parking: CircleParking,
+  service: Landmark,
+  food: Utensils,
   flower: Flower2,
   coffee: Coffee,
   shirt: Shirt,

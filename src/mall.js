@@ -1,5 +1,17 @@
-// All horizontal coordinates use metres. Positive Z points towards the main entry.
-export const floors = [
+import { soloFloors, soloLevels } from './solo.js'
+
+// Existing shared links without a mall key belong to Little Plaza.
+const params = new URLSearchParams(globalThis.location?.search)
+export const isSolo = params.has('mall')
+  ? params.get('mall') === 'solo'
+  : !params.has('from') &&
+    !params.has('to') &&
+    globalThis.document?.documentElement.dataset.mall !== 'plaza' &&
+    typeof window !== 'undefined'
+export const mallKey = isSolo ? 'solo' : 'plaza'
+export const mallName = isSolo ? 'The Park Solo Baru' : 'Little Plaza'
+export const homeFloor = isSolo ? 1 : 0
+const plazaFloors = [
   { code: 'G', name: 'Garden Court', landmark: 'Fountain', color: '#2da586' },
   { code: 'L1', name: 'Style Avenue', landmark: 'Blossom tree', color: '#e0648a' },
   { code: 'L2', name: 'Play Park', landmark: 'Rocket', color: '#7753d7' },
@@ -64,7 +76,7 @@ const tenants = [
     ['wc-3', 'Restrooms', 5, 'wc', '#76c8d7', 'Level 3 facilities'],
   ],
 ]
-export const levels = floors.map((floor, level) => {
+const plazaLevels = plazaFloors.map((floor, level) => {
   const shops = tenants[level].map(([id, name, category, icon, color, detail], lot) => {
     const [x, z] = lots[lot]
     return {
@@ -95,6 +107,8 @@ export const levels = floors.map((floor, level) => {
       : service('lounge-' + level, 'Lounge', 'sofa', 'Seating area', 0, 10, [0, 8.25]),
   ]
 })
+export const floors = isSolo ? soloFloors : plazaFloors
+export const levels = isSolo ? soloLevels : plazaLevels
 export const places = levels.flat()
 export const byId = new Map(places.map((p) => [p.id, p]))
 export const floorName = (n) => floors[n].code + ' · ' + floors[n].name
@@ -115,9 +129,18 @@ export const findPlaces = (query, category, floor) => {
           p.unit,
           categories[p.category],
           floorName(p.level),
-          p.level === 0 ? 'ground' : 'level ' + p.level,
+          isSolo
+            ? [
+                'basement lower ground lantai bawah',
+                'ground lantai dasar',
+                'level 1 lantai 1',
+                'level 2 lantai 2',
+              ][p.level]
+            : p.level === 0
+              ? 'ground'
+              : 'level ' + p.level,
           p.icon === 'lift'
-            ? 'lift'
+            ? 'lift elevator'
             : p.icon === 'wc'
               ? 'toilet bathroom wc'
               : p.icon === 'moon'

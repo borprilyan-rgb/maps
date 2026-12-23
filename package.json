@@ -8,7 +8,7 @@
     "build": "vite build",
     "portable": "node portable.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/routing.test.js",
+    "test": "node --test tests/routing.test.js tests/solo.test.js",
     "test:ui": "node tests/browser.mjs"
   },
   "dependencies": {

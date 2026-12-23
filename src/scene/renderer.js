@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { buildPark } from './park.js'
+import { isSolo } from '../mall.js'
 import { buildPlaza } from './plaza.js'
 import { dispose } from './kit.js'
 export function createRenderer(canvas) {
@@ -33,7 +35,7 @@ export function createRenderer(canvas) {
     if (l !== level) {
       if (group) dispose(group)
       level = l
-      group = buildPlaza(l)
+      group = isSolo ? buildPark(l) : buildPlaza(l)
       scene.add(group)
       renderer.shadowMap.needsUpdate = true
     }

@@ -23,5 +23,6 @@ const html = (await readFile('index.html', 'utf8'))
     () => '<script type="module">' + code.replaceAll('</script', '<\\/script') + '</script>',
   )
   .replaceAll('/bag.svg', logo)
-await writeFile('Little Plaza.html', html)
-console.log('Wrote Little Plaza.html')
+await writeFile('The Park Solo Baru.html', html)
+await writeFile('Little Plaza.html', html.replace('<html lang="en">', '<html lang="en" data-mall="plaza">'))
+console.log('Wrote The Park Solo Baru.html and Little Plaza.html')

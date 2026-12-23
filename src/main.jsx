@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Search,
+  ChevronDown,
+  Leaf,
+  Info,
   CornerUpRight,
   X,
   Plus,
@@ -24,7 +27,17 @@ import {
   ArrowRight,
   MousePointer2,
 } from 'lucide-react'
-import { floors, categories, byId, findPlaces, floorName } from './mall.js'
+import {
+  floors,
+  categories,
+  byId,
+  findPlaces,
+  floorName,
+  isSolo,
+  mallKey,
+  mallName,
+  homeFloor,
+} from './mall.js'
 import { route, instructions } from './routing.js'
 import { PlaceIcon, categoryIcons, colors } from './icons.jsx'
 import MallView from './MallView.jsx'
@@ -33,6 +46,7 @@ import '@fontsource-variable/nunito'
 import './styles.css'
 
 const params = new URLSearchParams(location.search)
+document.title = mallName + ' · ' + (isSolo ? 'Concept map' : 'Interactive mall map')
 const first = byId.get(params.get('from')) || byId.get('entry')
 const last = byId.get(params.get('to'))
 const valid = last && first !== last
@@ -66,6 +80,46 @@ function Categories({ active, choose }) {
   )
 }
 
+function Venues({ close, about }) {
+  const ref = useRef()
+  useEffect(() => {
+    ref.current.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Choose a mall"
+      onCancel={close}
+      onClick={(e) => e.target === ref.current && close()}
+    >
+      <article className="guide venues panel">
+        <Button label="Close malls" onClick={close}>
+          <X />
+        </Button>
+        <h2>Choose a mall</h2>
+        <a href="?mall=solo" aria-current={isSolo ? 'page' : undefined}>
+          <Leaf />
+          <span>
+            <strong>The Park Solo Baru</strong>Indonesia · Concept map
+          </span>
+          {isSolo && <Check />}
+        </a>
+        <a href="?mall=plaza" aria-current={!isSolo ? 'page' : undefined}>
+          <img src="/bag.svg" width="26" alt="" />
+          <span>
+            <strong>Little Plaza</strong>Fictional mall
+          </span>
+          {!isSolo && <Check />}
+        </a>
+        <button className="about-link" onClick={about}>
+          <Info size={18} />
+          Map guide &amp; sources
+        </button>
+      </article>
+    </dialog>
+  )
+}
+
 function Guide({ close }) {
   const dialog = useRef()
   useEffect(() => {
@@ -77,12 +131,28 @@ function Guide({ close }) {
         <Button label="Close guide" onClick={close}>
           <X />
         </Button>
-        <img src="/bag.svg" width="58" alt="" />
-        <h2>Welcome to Little Plaza</h2>
-        <p>
-          Explore a fictional four-floor mall. The map starts at the main entrance unless you choose a
-          different place.
-        </p>
+        {isSolo ? (
+          <>
+            <h2>The Park Solo Baru</h2>
+            <p className="disclaimer">
+              Independent concept map. Shop locations, entrances, lifts and paths are approximate. Follow
+              mall signs when visiting.
+            </p>
+            <p>
+              Browse selected tenants on four levels in Sukoharjo, Central Java. The route preview
+              illustrates how the app works.
+            </p>
+          </>
+        ) : (
+          <>
+            <img src="/bag.svg" width="58" alt="" />
+            <h2>Welcome to Little Plaza</h2>
+            <p>
+              Explore a fictional four-floor mall. The map starts at the main entrance unless you choose a
+              different place.
+            </p>
+          </>
+        )}
         <div>
           <Move />
           <span>
@@ -105,6 +175,23 @@ function Guide({ close }) {
           </span>
         </div>
         <p className="note">The start is a map reference. This demo doesn't track your position.</p>
+        {isSolo && (
+          <p className="sources">
+            Aisles adapted and simplified from figures 6–9 in{' '}
+            <a href="https://proceedings.ums.ac.id/siar/article/view/5679" target="_blank" rel="noreferrer">
+              Pranata &amp; Astuti (2025)
+            </a>
+            ,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            . Tenant references from the{' '}
+            <a target="_blank" rel="noreferrer" href="https://mall.theparksolo.com/tenant-directory.html">
+              mall directory
+            </a>
+            .
+          </p>
+        )}
         <button className="primary" onClick={close}>
           Explore the mall <ArrowRight />
         </button>
@@ -224,6 +311,7 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
   async function share() {
     const url = new URL(location.href)
     url.search = new URLSearchParams({
+      mall: mallKey,
       from: from.id,
       to: to.id,
       ...(stepFree ? { stepFree: '1' } : {}),
@@ -244,7 +332,7 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
           <ArrowRight size={17} />
           <span>{to.name}</span>
         </button>
-        <small>{Math.round(walk)} m walk</small>
+        <small>{isSolo ? 'Preview' : Math.round(walk) + ' m walk'}</small>
         <Button label={copied ? 'Link copied' : 'Copy route link'} onClick={share}>
           {copied ? <Check /> : <SquareArrowOutUpRight />}
         </Button>
@@ -257,7 +345,9 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
         <div>
           <strong>{leg.change ? 'Take the ' + connector + ' to ' + next : 'Arrive at ' + to.name}</strong>
           <small>
-            {floorName(leg.level)} · {Math.round(leg.walk)} m on this floor
+            {isSolo
+              ? 'Concept route · Unverified'
+              : floorName(leg.level) + ' · ' + Math.round(leg.walk) + ' m on this floor'}
           </small>
         </div>
         <button className="steps-link" onClick={() => steps.current.showModal()}>
@@ -273,9 +363,15 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
           <Button label="Close steps" onClick={() => steps.current.close()}>
             <X />
           </Button>
-          <h2>Walking directions</h2>
+          <h2>{isSolo ? 'Route preview' : 'Walking directions'}</h2>
+          {isSolo && (
+            <p className="disclaimer">
+              Illustrative route only. Shop positions and accessible paths have not been checked on site.
+            </p>
+          )}
           <p>
-            {from.name} → {to.name} · {Math.round(walk)} m walk
+            {from.name} → {to.name}
+            {!isSolo && ' · ' + Math.round(walk) + ' m walk'}
           </p>
           {legs.map((part, i) => (
             <section key={i}>
@@ -284,7 +380,9 @@ function Walk({ journey, step, setStep, exit, edit, stepFree, toggle }) {
                 <ol>
                   {instructions(part).map(({ action, length, cue }, n) => (
                     <li key={n}>
-                      {action} for {Math.round(length)} m{cue}.
+                      {action}
+                      {!isSolo && ' for ' + Math.round(length) + ' m'}
+                      {cue}.
                     </li>
                   ))}
                 </ol>
@@ -336,6 +434,7 @@ function App() {
   const [noGL, fallback] = useState(false)
   const [angle, turn] = useState(0)
   const [guide, help] = useState(false)
+  const [venues, switchMall] = useState(false)
   const map = useRef()
   const journey = useMemo(
     () => (dest && dest !== start ? route(start.id, dest.id, stepFree) : null),
@@ -422,7 +521,7 @@ function App() {
   }, [guide, panel, flat])
   const controlClass = 'controls' + (journey ? ' routing' : '') + (selected ? ' inspecting' : '')
   return (
-    <main className={controlClass}>
+    <main className={controlClass + (isSolo ? ' park' : '')}>
       <div className="sky" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <i className={'cloud cloud' + i} key={i} />
@@ -458,20 +557,38 @@ function App() {
         }}
       />
       <header>
-        <button
-          className="brand"
-          onClick={() => {
-            clear()
-            setFloor(0)
-            map.current.reset()
-          }}
-          aria-label="Little Plaza home"
-        >
-          <img src="/bag.svg" alt="" />
-          <span>
-            Little <em>Plaza</em>
-          </span>
-        </button>
+        <div className="mall-name">
+          <button
+            className="brand"
+            onClick={() => {
+              clear()
+              setFloor(homeFloor)
+              map.current.reset()
+            }}
+            aria-label={mallName + ' home'}
+          >
+            {isSolo ? (
+              <>
+                <span className="park-mark">
+                  <Leaf size={29} />
+                </span>
+                <span className="park-title">
+                  The Park<small>Solo Baru · Preview</small>
+                </span>
+              </>
+            ) : (
+              <>
+                <img src="/bag.svg" alt="" />
+                <span>
+                  Little <em>Plaza</em>
+                </span>
+              </>
+            )}
+          </button>
+          <Button label="Switch mall" className="swap" onClick={() => switchMall(true)}>
+            <ChevronDown />
+          </Button>
+        </div>
         <button
           className="search panel"
           aria-label="Search shops and places"
@@ -544,7 +661,9 @@ function App() {
         </Button>
       </aside>
       <div className="floor-caption" aria-live="polite">
-        <div>{floor === 0 ? 'Ground floor' : 'Level ' + floor}</div>
+        <div>
+          {isSolo ? floors[floor].code + ' · Solo Baru' : floor === 0 ? 'Ground floor' : 'Level ' + floor}
+        </div>
         <h1>{floors[floor].name}</h1>
       </div>
       {!journey && !selected && (
@@ -552,7 +671,15 @@ function App() {
       )}
       {!journey && !selected && (
         <button className="tip" onClick={() => help(true)}>
-          <Move size={16} /> <span>Drag to pan · Scroll to zoom</span>
+          {isSolo ? (
+            <>
+              <Info size={16} /> <span>Concept map · About &amp; sources</span>
+            </>
+          ) : (
+            <>
+              <Move size={16} /> <span>Drag to pan · Scroll to zoom</span>
+            </>
+          )}
         </button>
       )}
       {selected && (
@@ -581,7 +708,8 @@ function App() {
               Start here
             </button>
             <button className="primary" onClick={() => (selected === start ? show('to') : go(selected))}>
-              <Navigation size={16} /> {selected === start ? 'Choose destination' : 'Get directions'}
+              <Navigation size={16} />{' '}
+              {selected === start ? 'Choose destination' : isSolo ? 'Preview route' : 'Get directions'}
             </button>
           </div>
         </section>
@@ -614,6 +742,15 @@ function App() {
         </>
       )}
       {guide && <Guide close={() => help(false)} />}
+      {venues && (
+        <Venues
+          close={() => switchMall(false)}
+          about={() => {
+            switchMall(false)
+            help(true)
+          }}
+        />
+      )}
     </main>
   )
 }

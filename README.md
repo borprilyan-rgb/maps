@@ -1,37 +1,43 @@
-# Little Plaza
+# The Park Solo Baru and Little Plaza
 
-Open **Little Plaza.html** directly in Chrome or Edge. The portable file includes the mall, fonts, icons and renderer. No account, backend, API key or internet access is required.
+Explore two four-floor malls in 3D or on a flat map. The web app opens on **The Park Solo Baru**, an independent concept map for Sukoharjo, Central Java, Indonesia. Use the arrow next to the mall name to switch to **Little Plaza**, a fictional demo.
 
-This is a fictional mall for trying indoor directions. The start is set manually or by a link. The app does not measure a visitor’s physical location. Distances and step-free connections refer to the modeled layout only.
+![The Park Solo Baru concept map on the ground floor](docs/solo-baru.png)
 
-## Try a walk
+## What the Solo Baru map shows
 
-1. Select **L3** and choose **Sky Café**, or press **/** and search for it.
-2. Select **Get directions**. Use **Step-free** to restrict floor changes to the elevator.
-3. **Steps** lists walking distances and turns. Confirm a level change to reveal the rest of the path.
-4. Try **Fresh Mart** on G to **Boba Bar** on L1 to compare the escalators and elevator.
+Browse 49 selected tenant listings, plus 16 modeled facilities and landmarks. The four floor codes are LG (Lower Ground), GF (Ground Floor), FF (First Floor) and SF (Second Floor). Search for a tenant, a category or a unit code. For example, start on GF and search for Cinema XXI. Choose **Preview route** and switch on **Step-free** to use a lift in the model. Select **Steps** for a list of turns.
 
-Drag to pan. Pinch or scroll to zoom. Rotate with two fingers, Shift + drag, or the left and right arrow keys. Use **2D** for a flat plan. The compass resets the view. On devices without WebGL 2 the plan opens automatically.
+**Use mall signage for actual visits.** The schematic has no surveyed scale. The corridors are simplified and the exact shop positions, doors, vertical connections and accessible paths have not been verified on site. The map does not track your position. The app leaves distance estimates off this map.
 
-## Run and edit
+### Sources and changes
 
-This folder is a self-contained React, Vite and Three.js project. Use Node 22.14 or a compatible newer release. Install dependencies with `npm ci` on a new checkout.
+- Chika Shofia Pranata and Dyah Widi Astuti, [Analisis Konfigurasi Ruang terhadap Penyebaran Pengunjung The Park Mall menggunakan Space Syntax](https://proceedings.ums.ac.id/siar/article/view/5679), SIAR VI (2025), [figures 6–9, page 1400](https://proceedings.ums.ac.id/siar/article/download/5679/4968#page=4), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We simplified the arcade, courts and gallery connections into a schematic grid. The basement corresponds to LG. We designed the 3D shapes and decorations for this demo.
+- [The Park Mall Solo tenant directory](https://mall.theparksolo.com/tenant-directory.html) provided the selected store names, floor references and unit identifiers. Some entries list only a floor. The directory may change. No endorsement by the mall or its tenants is implied.
+
+## Run the project
+
+Use Node 22.14 or a compatible newer release. Install dependencies with `npm ci` on a new checkout. No account or backend is required.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the local development server manually |
-| `npm test` | Check all routes, including step-free alternatives |
-| `npm run build` | Build the web app into dist |
-| `npm run portable` | Regenerate Little Plaza.html after edits |
-| `npm run test:ui` | Test the existing build in installed Chrome, then close the temporary loopback server |
+| `npm run dev` | Start the development server manually |
+| `npm test` | Check the two directories and all routes in both modes |
+| `npm run build` | Write the web build to `dist/` |
+| `npm run portable` | Build both self-contained HTML files |
+| `npm run test:ui` | Run browser checks against the build using installed Chrome |
 
-For the browser tests, build the web version first. If the portable file is present, it is tested too. Screenshots go into .checks.
+After `npm run portable`, double-click **The Park Solo Baru.html** or **Little Plaza.html** in the project folder. Each file includes both maps, icons, renderer and fonts, so it works offline. Build the web version before the browser checks. The checks also open the portable files if present, save screenshots in `.checks/` and close their temporary local server.
 
-## Map data
+## Controls and links
 
-- `src/mall.js` defines the four levels, units, public facilities, IDs and door coordinates in metres. Positive X points east and positive Z points south.
-- `src/routing.js` connects the doors to the public aisle network, runs A* and derives instructions. Costs for elevators and escalators influence route selection without inflating the walking distance.
-- `src/scene` builds the architecture and props with original geometry. `src/MallView.jsx` uses the same coordinates to draw labels, paths and the flat plan.
-- `src/main.jsx` and `src/styles.css` provide the interface. Change unit names, colors, categories and signs in the tenant lists. To change the physical layout, update the scene, flat plan and walking network together and rerun tests.
+- Drag to pan and pinch or scroll to zoom. Rotate with two fingers, Shift + drag or the arrow keys. Tap the compass to reset. The 2D plan is also the fallback if WebGL 2 is unavailable.
+- Select a location and choose **Start here** to change the starting point. Floor changes are confirmed manually. On the Little Plaza map, try Fresh Mart to Boba Bar to compare the escalator and lift paths.
+- Use `?mall=solo&from=entry&to=cinema-xxi&stepFree=1` to open a route or `?mall=plaza` for the original mall. Earlier route links containing only `from` or `to` still open Little Plaza. Share links from a hosted build for access on other devices.
 
-Use a URL such as `?from=market&to=boba&stepFree=1` for a preplanned route. A link with only `?from=entry` sets a starting checkpoint. When opened from disk, shared links point to the local file. To share between devices, serve the web build and copy the route link from that address.
+## Edit the maps
+
+- `src/solo.js` contains Solo Baru shop bounds, door sides, level outlines and public aisles. The route builder splits aisles at intersections and joins each doorway to a perpendicular approach.
+- `src/mall.js` selects the active map and defines the directory search and Little Plaza layout. `src/routing.js` runs A* and builds the list of turns.
+- `src/scene/park.js` and `src/scene/plaza.js` build the two environments. They share the storefronts and instanced geometry helpers.
+- `src/MallView.jsx` displays the floor plans, labels and navigation paths. `src/main.jsx` and `src/styles.css` provide the visitor controls.

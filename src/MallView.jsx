@@ -1,9 +1,44 @@
 import { useEffect, useLayoutEffect, useRef, useState, useImperativeHandle } from 'react'
-import { levels } from './mall.js'
+import { levels, isSolo, mallName } from './mall.js'
+import { aisles, deckOutline } from './solo.js'
 import { viewAt, limitPan, project, zoomAbout } from './scene/camera.js'
 import { PlaceIcon } from './icons.jsx'
 import { MapPin, Navigation2 } from 'lucide-react'
 
+function ParkPlan({ floor }) {
+  return (
+    <>
+      <polygon
+        points={deckOutline(floor)
+          .map((x) => x.join(','))
+          .join(' ')}
+        stroke="white"
+        strokeWidth=".4"
+        fill="#f7eddc"
+      />
+      {aisles(floor).map(([x1, y1, x2, y2], i) => (
+        <line key={i} {...{ x1, y1, x2, y2 }} stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+      ))}
+      {[-12, 12].map((x) => (
+        <circle key={x} cx={x} cy="-2.3" r="2.4" fill="#abddce" />
+      ))}
+      {floor > 1 && <rect x="-6.3" y="-3.6" width="12.6" height="2.6" rx="1" fill="#92cedf" />}
+      {floor === 0 && <rect x="-15.5" y="7.4" width="31" height="4.7" rx=".5" fill="#b7c5d6" />}
+      <rect x="17" y="-4.6" width="4" height="4.6" rx=".4" fill="#79c9da" />
+      {levels[floor]
+        .filter((p) => p.bounds)
+        .map((p) => {
+          const [x, y, right, bottom] = p.bounds
+          return (
+            <g key={p.id}>
+              <rect x={x} y={y} width={right - x} height={bottom - y} rx=".36" fill={p.color} />
+              <circle cx={p.door[0]} cy={p.door[1]} r=".36" fill="#fff" />
+            </g>
+          )
+        })}
+    </>
+  )
+}
 function Plan({ floor, view: v }) {
   const [x, y] = project(v, 0, 0)
   return (
@@ -21,38 +56,44 @@ function Plan({ floor, view: v }) {
           ')'
         }
       >
-        <rect
-          x="-22"
-          y="-13"
-          width="44"
-          height="26"
-          rx="1.6"
-          fill="#fffbf2"
-          stroke="#fff"
-          strokeWidth=".32"
-        />
-        {levels[floor].map((p) =>
-          p.unit ? (
-            <g key={p.id}>
-              <rect
-                x={p.x - 3.85}
-                y={p.z - 3}
-                width="7.7"
-                height="6"
-                rx=".45"
-                fill={p.color}
-                fillOpacity=".78"
-              />
-              <rect x={p.x - 0.7} y={p.door[1] - 0.2} width="1.4" height=".4" fill="#fff" />
-            </g>
-          ) : null,
+        {isSolo ? (
+          <ParkPlan floor={floor} />
+        ) : (
+          <>
+            <rect
+              x="-22"
+              y="-13"
+              width="44"
+              height="26"
+              rx="1.6"
+              fill="#fffbf2"
+              stroke="#fff"
+              strokeWidth=".32"
+            />
+            {levels[floor].map((p) =>
+              p.unit ? (
+                <g key={p.id}>
+                  <rect
+                    x={p.x - 3.85}
+                    y={p.z - 3}
+                    width="7.7"
+                    height="6"
+                    rx=".45"
+                    fill={p.color}
+                    fillOpacity=".78"
+                  />
+                  <rect x={p.x - 0.7} y={p.door[1] - 0.2} width="1.4" height=".4" fill="#fff" />
+                </g>
+              ) : null,
+            )}
+            {[-10.4, 10.4].map((x) => (
+              <rect key={x} x={x - 3} y="-1.45" width="6" height="2.9" rx="1" fill="#a3da9a" />
+            ))}
+            <circle r="2.8" fill={['#79dbed', '#ffbadf', '#b7a5ed', '#fde988'][floor]} />
+            <rect x="-21.3" y="-2.5" width="3.6" height="5" rx=".35" fill="#beccdc" />
+            <rect x="16.5" y="-2" width="4.7" height="4" rx=".35" fill="#beccdc" />
+          </>
         )}
-        {[-10.4, 10.4].map((x) => (
-          <rect key={x} x={x - 3} y="-1.45" width="6" height="2.9" rx="1" fill="#a3da9a" />
-        ))}
-        <circle r="2.8" fill={['#79dbed', '#ffbadf', '#b7a5ed', '#fde988'][floor]} />
-        <rect x="-21.3" y="-2.5" width="3.6" height="5" rx=".35" fill="#beccdc" />
-        <rect x="16.5" y="-2" width="4.7" height="4" rx=".35" fill="#beccdc" />
       </g>
     </svg>
   )
@@ -84,22 +125,39 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
     const identity = leg?.points.at(-1).id
     const stop = leg && (identity === p.id || (leg.change && p.icon === leg.change.kind))
     const priority = Boolean(focused || stop)
-    const rooftop = p.unit
-      ? p.z < 0
-        ? 6.39
-        : 6.06
-      : p.icon === 'lift'
-        ? 5.1
-        : p.icon === 'entry'
-          ? 0.28
-          : 2.85
+    const rooftop = isSolo
+      ? p.unit
+        ? p.z > 0
+          ? 3.45
+          : 4.95
+        : p.icon === 'lift'
+          ? 3.8
+          : p.icon === 'entry'
+            ? 0.35
+            : 2.7
+      : p.unit
+        ? p.z < 0
+          ? 6.39
+          : 6.06
+        : p.icon === 'lift'
+          ? 5.1
+          : p.icon === 'entry'
+            ? 0.28
+            : 2.85
     const position = project(v, p.x, p.z, flat ? 0 : rooftop)
     const expanded = priority || current
     const space = expanded ? Math.max(65, p.name.length * 4 + 29) : 18
     const clamped = Math.max(space, Math.min(v.width - space, position[0]))
     const x = expanded && Math.abs(position[0] - clamped) < space ? clamped : position[0]
     const y = position[1]
-    const small = !priority && !current && (compact || !p.unit)
+    const major =
+      p.bounds &&
+      (p.bounds[2] - p.bounds[0] > 7 ||
+        p.icon === 'coffee' ||
+        p.icon === 'cake' ||
+        (p.icon === 'phone' && p.z < 0) ||
+        p.icon === 'film')
+    const small = !priority && !current && (compact || !p.unit || (isSolo && !major && v.zoom < 1.31))
     const hidden = (!priority && !current && p.icon === 'pin' && !flat) || (leg && !priority && !current)
     return { p, current, focused, stop, priority, x, y, small, hidden }
   })
@@ -120,7 +178,14 @@ function Markers({ view: v, floor, flat, start, selected, leg, onSelect, onOrigi
       const dot = !available && !priority && !current
       if (!hidden && !dot) used.push([x, current && !flat && !leg ? y - 15 : y, width])
       if (hidden || dot || (!available && current && !priority)) return null
-      const caption = flat && small && p.unit && v.zoom * v.base > 10
+      const caption =
+        flat &&
+        small &&
+        p.unit &&
+        (p.bounds
+          ? (v.angle === 0 ? p.bounds[2] - p.bounds[0] : p.bounds[3] - p.bounds[1]) * v.zoom * v.base >
+            p.name.length * 5.7 + 10
+          : v.zoom * v.base > 10)
       const cls = [
         caption ? 'caption' : '',
         'marker',
@@ -278,6 +343,16 @@ export default function MallView({
       for (let h = 0; h <= (flat ? 0 : p.unit ? 3.8 : 2.6); h += 0.42) {
         const i = (x - u) / k,
           j = ((y - w) / k + h * Math.cos(v.pitch)) / Math.sin(v.pitch)
+        if (p.bounds) {
+          const [left, back, right, front] = p.bounds
+          const px = p.x + i * Math.cos(a) + j * Math.sin(a),
+            pz = p.z + j * Math.cos(a) - i * Math.sin(a)
+          if (px >= left && px <= right && pz >= back && pz <= front) {
+            onSelect(p)
+            return
+          }
+          continue
+        }
         if (
           Math.abs(i * Math.cos(a) + j * Math.sin(a)) < (p.unit ? 3.91 : 2.25) &&
           Math.abs(j * Math.cos(a) - i * Math.sin(a)) < (p.unit ? 3.08 : 2.28)
@@ -317,7 +392,7 @@ export default function MallView({
         !loaded && (
           <div className="loading">
             <img src="/bag.svg" width="52" alt="" />
-            Opening Little Plaza…
+            Opening {mallName}…
           </div>
         )
       )}
