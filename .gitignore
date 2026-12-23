@@ -1,0 +1,7 @@
+node_modules/
+dist/
+Little Plaza.html
+.checks/
+.env*
+*.log
+.DS_Store
